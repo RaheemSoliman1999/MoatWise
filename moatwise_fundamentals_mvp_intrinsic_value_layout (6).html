@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moatwise – Fundamentals MVP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-black text-slate-100 min-h-screen">
+  <!-- Header -->
+  <header class="max-w-6xl mx-auto px-4 py-6 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <img src="logo.png" onerror="this.outerHTML='<div class=\'h-9 w-9 rounded-xl bg-emerald-500\'></div>'" alt="Moatwise Logo" class="h-9 w-auto">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Moatwise</h1>
+        <p class="text-xs opacity-70 -mt-1">Value-first stock analysis</p>
+      </div>
+    </div>
+    <a href="#" class="text-sm underline opacity-80 hover:opacity-100">Disclaimer</a>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pb-20">
+    <!-- Query Row -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 md:p-6 shadow-xl">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div class="md:col-span-3">
+          <label class="block text-sm mb-2 opacity-80">Enter Ticker</label>
+          <input id="ticker" type="text" placeholder="e.g. CRMD, DCTH, AAPL" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-3 outline-none focus:ring-2 focus:ring-emerald-500"/>
+        </div>
+        <button id="runBtn" class="rounded-xl px-5 py-3 bg-emerald-600 hover:bg-emerald-500 transition font-medium">Analyze</button>
+      </div>
+      <p class="mt-3 text-xs opacity-70">Demo uses mocked fundamentals + valuation. Replace with your API later.</p>
+    </section>
+
+    <!-- Intrinsic Value -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 mt-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Intrinsic Value</h2>
+        <div id="undervBadge" class="text-xs px-2 py-1 rounded-full bg-slate-800">–</div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+        <div class="space-y-2">
+          <div class="text-4xl font-extrabold text-emerald-400"><span id="iv">–</span> <span class="text-sm font-normal opacity-70">USD</span></div>
+          <div class="text-sm opacity-80">Price: <span id="price">–</span> · Margin of Safety: <span id="mos">–</span></div>
+          <div class="text-sm opacity-80">DCF Value: <span id="dcf">–</span> · Relative Value: <span id="rel">–</span></div>
+          <div class="text-xs opacity-60">Intrinsic Value = average of DCF and Relative values (demo).</div>
+        </div>
+        <div>
+          <canvas id="scenarios" height="110"></canvas>
+          <p class="text-xs opacity-70 mt-2">Worst / Base / Best case fair value band.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quality & Moatwise Score -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 mt-6">
+      <h3 class="font-semibold mb-3">Quality & Moatwise Scores</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium">Quality Score</span>
+            <span id="qdesc" class="text-xs px-2 py-0.5 rounded-full bg-slate-800/70">–</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="qbar" class="h-full bg-emerald-400" style="width:0%"></div>
+          </div>
+          <div class="text-[10px] opacity-60 flex justify-between mt-1"><span>0</span><span>5</span><span>10</span></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium">Moatwise Score</span>
+            <span id="mdesc" class="text-xs px-2 py-0.5 rounded-full bg-slate-800/70">–</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="mbar" class="h-full bg-yellow-400" style="width:0%"></div>
+          </div>
+          <div class="text-[10px] opacity-60 flex justify-between mt-1"><span>0</span><span>5</span><span>10</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Price & Sniper Zones -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 mt-6">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="font-semibold">Price & Sniper Zones</h3>
+        <div class="text-xs opacity-70" id="vhLabel">–</div>
+      </div>
+      <canvas id="priceSniper" height="160"></canvas>
+      <p class="text-xs opacity-70 mt-2">Sniper zones: recent support bands & 52‑week low markers (demo).</p>
+    </section>
+
+    <!-- Snapshot & Headlines -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+        <h3 class="font-semibold mb-3">Snapshot</h3>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          <dt class="opacity-70">Market Cap</dt><dd id="mc">–</dd>
+          <dt class="opacity-70">Sector</dt><dd id="sector">–</dd>
+          <dt class="opacity-70">WACC</dt><dd id="wacc">–</dd>
+          <dt class="opacity-70">LT Growth</dt><dd id="growth">–</dd>
+        </dl>
+      </div>
+      <div class="lg:col-span-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+        <h3 class="font-semibold mb-3">Recent Headlines</h3>
+        <ul id="news" class="space-y-2 text-sm"></ul>
+      </div>
+    </section>
+
+    <!-- Quality Pillars -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 mt-6">
+      <h3 class="font-semibold mb-3">Quality Pillars</h3>
+      <ul class="space-y-2 text-sm" id="pillars"></ul>
+    </section>
+
+    <!-- Notes / Disclaimers -->
+    <section class="mt-8 text-xs opacity-70">
+      Educational demo. Not investment advice. Replace mocked numbers with real APIs and your own valuation logic.
+    </section>
+  </main>
+
+  <script>
+    const F = (n, p=2) => typeof n === 'number' ? n.toFixed(p) : n
+    const R = (a,b) => a + Math.random()*(b-a)
+
+    const BASE = {
+      CRMD: { price: 11.30, mc: '0.84B', sector: 'Healthcare', wacc: 11.2, growth: 6.0 },
+      DCTH: { price: 11.10, mc: '0.30B', sector: 'Medical Devices', wacc: 12.5, growth: 7.5 },
+      AAPL: { price: 220.0, mc: '3.4T', sector: 'Technology', wacc: 8.5, growth: 4.0 }
+    }
+
+    function mockValuation(tk){
+      const b = BASE[tk] || { price: R(10,200), mc:'—', sector:'—', wacc:R(7,12), growth:R(2,7) }
+      const dcf = b.price * R(1.6, 2.4)
+      const rel = b.price * R(1.1, 1.6)
+      const iv = (dcf + rel)/2
+      const worst = iv * R(0.55,0.7)
+      const best = iv * R(1.2,1.5)
+      const hist = Array.from({length:12},(_,i)=>({ t:`M${i+1}`, price: b.price*R(0.85,1.15), iv: iv*R(0.85,1.15) }))
+      const moSafety = Math.max(0, (iv - b.price)/iv)
+      const pillars = [
+        {name:'Profitability', note:'Gross margin trend / Op leverage', score: R(55,85)},
+        {name:'Solvency', note:'Cash runway / Debt coverage', score: R(50,80)},
+        {name:'Moat', note:'Differentiation / Switching costs', score: R(45,75)},
+        {name:'Execution', note:'Guidance hit-rate', score: R(50,85)}
+      ]
+      return { ...b, dcf, rel, iv, worst, base: iv, best, hist, moSafety, pillars }
+    }
+
+    function mockScores(tk){
+      const seed = (tk.charCodeAt(0)+tk.length)%7
+      const quality = Math.min(10, Math.max(1, 6 + seed + R(-1,1)))
+      const moat = Math.min(10, Math.max(1, 5 + seed + R(-1.5,1.5)))
+      const label = (x)=> x<3? 'Very Poor' : x<5? 'Poor' : x<6.5? 'Average' : x<8? 'Good' : x<9.2? 'Very Good' : 'Excellent'
+      return { quality, moat, qDesc: label(quality), mDesc: label(moat) }
+    }
+
+    function mockPriceSeries(base){
+      let p = base, arr=[]
+      for(let i=0;i<252;i++){ p = Math.max(0.5, p + R(-0.8,0.9)); arr.push(p) }
+      const low52 = Math.min(...arr)
+      const points=[]
+      for(let i=2;i<arr.length-2;i++){
+        if(arr[i]<arr[i-1] && arr[i]<arr[i+1] && arr[i]<=arr[i-2] && arr[i]<=arr[i+2]){
+          points.push({x:i, y:arr[i]})
+        }
+      }
+      return { prices: arr, low52, points }
+    }
+
+    let chScen, chPrice
+
+    function render(tk){
+      tk = (tk||'CRMD').toUpperCase()
+      const v = mockValuation(tk)
+
+      document.getElementById('iv').textContent = F(v.iv)
+      document.getElementById('price').textContent = `$${F(v.price)}`
+      document.getElementById('dcf').textContent = `$${F(v.dcf)}`
+      document.getElementById('rel').textContent = `$${F(v.rel)}`
+      document.getElementById('mos').textContent = `${Math.round(v.moSafety*100)}%`
+      document.getElementById('mc').textContent = v.mc
+      document.getElementById('sector').textContent = v.sector
+      document.getElementById('wacc').textContent = `${F(v.wacc,1)}%`
+      document.getElementById('growth').textContent = `${F(v.growth,1)}%`
+
+      const underv = Math.round((v.iv - v.price)/v.price*100)
+      const badge = document.getElementById('undervBadge')
+      badge.textContent = underv >= 0 ? `UNDERVALUED ${underv}%` : `OVERVALUED ${Math.abs(underv)}%`
+      badge.className = `text-xs px-2 py-1 rounded-full ${underv>=0? 'bg-emerald-600/20 text-emerald-300':'bg-rose-600/20 text-rose-300'}`
+
+      const sc = document.getElementById('scenarios').getContext('2d')
+      if(chScen) chScen.destroy()
+      chScen = new Chart(sc, {
+        type: 'bar',
+        data: { labels: ['Worst','Base','Best'], datasets:[{ label:'Fair Value (USD)', data:[v.worst, v.base, v.best], backgroundColor:['#34d399','#60a5fa','#a78bfa'] }] },
+        options: { responsive:true, animation:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{ grid:{ color:'rgba(148,163,184,.15)'} } } }
+      })
+
+      const pc = document.getElementById('priceSniper').getContext('2d')
+      if(chPrice) chPrice.destroy()
+      const series = mockPriceSeries(v.price)
+      chPrice = new Chart(pc, {
+        type: 'line',
+        data: {
+          labels: series.prices.map((_,i)=>i),
+          datasets:[
+            { label:'Price', data: series.prices, borderWidth:2, borderColor:'#60a5fa', fill:false, order:1 },
+            { label:'Sniper points', data: series.points, type:'scatter', pointRadius:6, backgroundColor:'#f87171', borderColor:'#f87171', order:2 }
+          ]
+        },
+        options:{ responsive:true, animation:false, plugins:{ legend:{ display:true }}, scales:{ x:{ grid:{display:false}}, y:{ grid:{ color:'rgba(148,163,184,.15)'}}}}
+      })
+      document.getElementById('vhLabel').textContent = `${tk} · 52‑week low: $${F(series.low52)}`
+
+      const ul = document.getElementById('pillars'); ul.innerHTML = ''
+      v.pillars.forEach(p=>{
+        const li = document.createElement('li')
+        li.className = 'flex items-center justify-between bg-slate-800/60 border border-slate-700 rounded-xl px-3 py-2'
+        li.innerHTML = `<div><div class='font-medium'>${p.name}</div><div class='text-xs opacity-70'>${p.note}</div></div><div class='text-sm font-semibold text-emerald-400'>${Math.round(p.score)}/100</div>`
+        ul.appendChild(li)
+      })
+
+      const s = mockScores(tk)
+      const qPct = Math.round((s.quality/10)*100)
+      const mPct = Math.round((s.moat/10)*100)
+      document.getElementById('qdesc').textContent = `${s.qDesc} (${F(s.quality,1)}/10)`
+      document.getElementById('mdesc').textContent = `${s.mDesc} (${F(s.moat,1)}/10)`
+      document.getElementById('qbar').style.width = qPct + '%'
+      document.getElementById('mbar').style.width = mPct + '%'
+    }
+
+    document.getElementById('runBtn').addEventListener('click',()=>{
+      const t = document.getElementById('ticker').value.trim()
+      render(t || 'CRMD')
+    })
+
+    render('CRMD')
+  </script>
+</body>
+</html>
